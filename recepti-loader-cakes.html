@@ -1,0 +1,48 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recepti - one-time seeder</title>
+<style>body{font-family:system-ui,sans-serif;max-width:600px;margin:40px auto;padding:0 20px;background:#FBF7F0;color:#2B2118;line-height:1.5}
+h1{font-size:22px}button{padding:14px 24px;border:none;border-radius:999px;background:#C0492E;color:#fff;font-weight:700;font-size:16px;cursor:pointer;margin:12px 0}
+button:disabled{opacity:.5}.log{background:#fff;border:1px solid #E6DDCD;border-radius:10px;padding:14px;margin-top:16px;white-space:pre-wrap;font-family:monospace;font-size:13px}
+.warn{background:#fdeee9;border:1px solid #C0492E;border-radius:10px;padding:12px 14px;font-size:14px;margin:12px 0}</style></head>
+<body>
+<h1>Recepti &mdash; cakes & cookies loader</h1>
+<p>This page loads the 50 cake & cookie recipes into your Firebase. Open it once, click the button, then you can delete this file. Your existing recipes are kept &mdash; this only adds/updates the cookbook ones.</p>
+<div class="warn"><b>Choose how to load:</b><br>
+<b>Merge</b> keeps any recipes you already added and adds these.<br>
+<b>Replace</b> wipes the database and loads only these 37 (use if you want a clean start).</div>
+<button id="mergeBtn">Merge (keep my recipes + add these)</button><br>
+<button id="replaceBtn" style="background:#8A7E6E">Replace everything with these 37</button>
+<div class="log" id="log">Ready.</div>
+<script src="seed_cakes.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyDK0x8ZuSmE3eP4YVZ-PTDvIRvjso3rgp4",
+  authDomain: "miserecepti.firebaseapp.com",
+  databaseURL: "https://miserecepti-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "miserecepti", storageBucket: "miserecepti.firebasestorage.app",
+  messagingSenderId: "867224224551", appId: "1:867224224551:web:bae0b289e34ef0c0b09f02"
+};
+const db=getDatabase(initializeApp(firebaseConfig));
+const dataRef=ref(db,"recepti/recipes");
+const log=m=>{document.getElementById("log").textContent+="\n"+m;};
+async function seed(replace){
+  document.getElementById("mergeBtn").disabled=true;document.getElementById("replaceBtn").disabled=true;
+  try{
+    log(replace?"Replacing…":"Merging…");
+    let existing=[];
+    if(!replace){ const snap=await get(dataRef); const v=snap.val(); existing=Array.isArray(v)?v.filter(Boolean):(v?Object.values(v):[]); }
+    const map={}; existing.forEach(r=>{if(r&&r.id)map[r.id]=r;});
+    window.SEED_RECIPES.forEach(r=>map[r.id]=r);
+    const final=Object.values(map);
+    await set(dataRef,final);
+    log("Done! "+window.SEED_RECIPES.length+" cookbook recipes loaded.");
+    log("Total recipes now in your app: "+final.length);
+    log("\nYou can close this page and open your app. Delete this seeder file when you like.");
+  }catch(e){ log("ERROR: "+(e.code||e.message)+"\nMake sure your Firebase Rules are in test mode (see our chat)."); 
+    document.getElementById("mergeBtn").disabled=false;document.getElementById("replaceBtn").disabled=false; }
+}
+document.getElementById("mergeBtn").onclick=()=>seed(false);
+document.getElementById("replaceBtn").onclick=()=>seed(true);
+</script></body></html>
